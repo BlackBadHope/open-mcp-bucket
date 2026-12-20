@@ -53,6 +53,7 @@ class WorkerPool:
         self.reply_dir = Path(reply_dir) if reply_dir else self.db_path.parent / "replies"
         self.reply_dir.mkdir(parents=True, exist_ok=True)
         self._lock = threading.Lock()
+        self._task_cond = threading.Condition()
         self._por_challenges: dict[str, PorChallenge] = {}
         self._init_schema()
 
@@ -196,6 +197,8 @@ class WorkerPool:
                 (tid, tname, body, max(1, int(max_attempts)), now, now),
             )
             seq = self._append_ledger(conn, act, "task.dispatch", f"task_id={tid} topic={tname}")
+        with self._task_cond:
+            self._task_cond.notify_all()
         return {"ok": True, "task_id": tid, "topic": tname, "state_epoch": seq}
 
     def reclaim_expired_leases(self) -> int:
@@ -381,3 +384,36 @@ class WorkerPool:
             "tasks": counts,
             "workers": workers,
         }
+
+    def wait_for_task(
+        self,
+        worker_id: str,
+        timeout_s: float = 25.0,
+        topic: str | None = None,
+        lease_s: int = 120,
+    ) -> dict[str, Any]:
+        """Blocking long-poll (medor_wait parity) that wakes immediately on dispatch."""
+        wid = _validate_id(worker_id, "worker_id")
+        wait_budget = min(55.0, max(0.05, float(timeout_s)))
+        deadline = time.monotonic() + wait_budget
+        started = time.monotonic()
+        while True:
+            claimed = self.claim_next_task(worker_id=wid, lease_s=lease_s, topic=topic)
+            if claimed is not None:
+                return {
+                    "ok": True,
+                    "woke": True,
+                    "waited_s": round(time.monotonic() - started, 4),
+                    "task": claimed,
+                }
+            remaining = deadline - time.monotonic()
+            if remaining <= 0.0:
+                return {
+                    "ok": True,
+                    "woke": False,
+                    "waited_s": round(time.monotonic() - started, 4),
+                    "task": None,
+                }
+            with self._task_cond:
+                self._task_cond.wait(timeout=min(remaining, 1.0))
+

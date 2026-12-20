@@ -22,7 +22,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
 from .adapters import AdapterRegistry, EchoAdapter
+from . import engines as _engines_pkg
 from .aegis import AegisHarness
+from .engines.v5_security_ratchet import DEFAULT_KILLSWITCH_PATHS, is_killswitch_active
 from .arbiter import DualArbiter
 from .pantheon import PantheonRouter
 from .pool import WorkerPool
@@ -66,7 +68,8 @@ class GatewayConfig:
     rw_lease_ttl_s: int = 300
     max_body_bytes: int = 1024 * 1024
     server_name: str = "open-mcp-bucket"
-    server_version: str = "0.4.0"
+    server_version: str = "0.5.0"
+    killswitch_paths: tuple[str, ...] = tuple(str(p) for p in DEFAULT_KILLSWITCH_PATHS)
 
 
 @dataclass
@@ -114,6 +117,9 @@ class BucketGatewayState:
             oldest = sorted(self._leases.items(), key=lambda kv: kv[1].expires_at)
             for k, _ in oldest[: len(self._leases) - _MAX_LEASES + 1]:
                 self._leases.pop(k, None)
+
+    def _killswitch_status(self) -> tuple[bool, str | None]:
+        return is_killswitch_active(self.config.killswitch_paths)
 
     def request_lease(self, actor: str, ttl_s: int | None = None) -> dict[str, Any]:
         clean_actor = str(actor or "").strip()
@@ -377,6 +383,9 @@ class BucketGatewayState:
         try:
             if name == "bucket_status":
                 return True, self.pool.status()
+            if name == "bucket_engines_status":
+                ks_active, ks_path = self._killswitch_status()
+                return True, {"ok": True, "version": self.config.server_version, "engines": list(_engines_pkg.__all__), "killswitch_active": ks_active, "killswitch_path": ks_path}
             if name == "bucket_verify_ledger":
                 ok, count_or_seq, err = self.pool.verify_ledger_chain()
                 return True, {"ok": ok, "entries_or_seq": count_or_seq, "error": err}
@@ -426,6 +435,7 @@ class BucketGatewayState:
             if name == "ro_batch":
                 ro_allow = frozenset({
                     "bucket_status",
+                    "bucket_engines_status",
                     "bucket_verify_ledger",
                     "bucket_routes_list",
                     "bucket_route_invoke",
@@ -451,7 +461,21 @@ class BucketGatewayState:
                     results.append({"index": idx, "name": sub_name, "ok": sub_ok, "result": sub_res})
                 return True, {"ok": all(r["ok"] for r in results), "count": len(results), "results": results}
 
-            # Actor-scoped lease-gated RW operations
+            # Actor-scoped lease-gated RW operations (killswitch fail-closed)
+            if name in {"bucket_worker_register", "bucket_task_dispatch", "bucket_task_claim", "bucket_task_submit_reply", "bucket_worker_wait"}:
+                ks_active, ks_path = self._killswitch_status()
+                if ks_active:
+                    return False, {"ok": False, "error": "killswitch_active", "killswitch_path": ks_path}
+            if name == "bucket_worker_wait":
+                wid = str(args["worker_id"])
+                if not self.validate_lease(args.get("lease_id"), expected_actor=wid):
+                    return False, {"ok": False, "error": "invalid_or_unscoped_lease"}
+                return True, self.pool.wait_for_task(
+                    worker_id=wid,
+                    timeout_s=float(args.get("timeout_s", 25.0)),
+                    topic=args.get("topic"),
+                    lease_s=int(args.get("lease_s", 120)),
+                )
             if name == "bucket_worker_register":
                 wid = str(args["worker_id"])
                 if not self.validate_lease(args.get("lease_id"), expected_actor=wid):

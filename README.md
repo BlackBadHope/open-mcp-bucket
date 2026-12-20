@@ -1,50 +1,36 @@
-# Open MCP Bucket
+# open-mcp-bucket (v0.3.0)
 
-Self-hosted, modular **Model Context Protocol (MCP)** connector, **Aegis Harness**, and durable **Infinite Worker Bucket** — built with the Python standard library and zero mandatory third-party dependencies.
+Self-hosted modular **MCP Streamable HTTP gateway**, durable **SQLite WAL worker pool**, and **production-extracted RSI / security engines** — with zero ISP, personal, or anti-bot/bypass code.
 
-## Unified Modular Stack
+## What Is Real Production Code vs Clean-Room MVP
 
-- **Streamable HTTP MCP Gateway** (`2025-11-25` + `2026-07-28` `server/discover`, `Mcp-Method`, `Mcp-Name`, `protocolVersion` negotiation, `ro_batch` for 1-8 allowlisted read-only calls)
-- **Aegis Harness** (`aegis.py`) — fail-closed Bearer auth default, strict `Origin` check (rejecting `null` and duplicates), actor-scoped CSPRNG write leases, taint labeling (`CLEAN` / `TAINTED_EXTERNAL`), `Dual-Arbiter` input/payload review, and zero-echo OPSEC scanning (`aegis_opsec_scan`)
-- **UROBOROS Deterministic Router** (`router.py`) — pre-compiled regex parameter validation, scalar-only enforcement, bounded LRU/TTL cache
-- **Action Log / Integrity Ledger & Durable Worker Pool** (`pool.py`) — SQLite WAL (`isolation_level=None` + `BEGIN IMMEDIATE`), contiguous `seq` SHA-256 hash chain, FIFO `dispatch / claim / heartbeat / reclaim / SHIFT_HANDOFF`, ownership-first atomic `Pointer-Reply`, and constant-time `Proof-of-Read` (PoR)
-- **PANTHEON Skill/Route Selector** (`pantheon.py`) — deterministic token-cosine + MMR diversity selector with synthetic open-source engineering cards
-- **SYZYGY Relic Matcher** (`syzygy.py`) — Bayesian Beta LCB95 ranking of reusable engineering patterns and `aufhebung_rule` synthesis
-- **RSI Dual-Wave Convergence Gate** (`rsi_gate.py`) — Audit + Blind Red Team pair evaluation (`GREEN_GATE` / `CONTINUE_RSI_WAVE` / `VALID_HALT`, capped at 3 pairs)
-- **ToS-Compliant Vendor Adapters** (`adapters.py`) — `EchoAdapter` and SSRF-hardened `OpenAICompatibleAdapter` (DNS resolution, IPv4-mapped IPv6 unwrapping, metadata block, remote HTTPS enforcement, redirects disabled)
+| Component | Status | Notes |
+| --- | --- | --- |
+| `open_mcp_bucket/engines/v5_security_ratchet.py` | **Production-extracted** | Win32 write-through atomic replace, symlink/hardlink guards, irreversible session taint, Merkle root anchoring, killswitch checks |
+| `open_mcp_bucket/engines/rsi_bus.py` | **Production-extracted** | Ed25519-signed job/event bus with replay & taint guards (requires `cryptography`) |
+| `open_mcp_bucket/engines/convergence_gate.py` | **Production-extracted** | AST/convergence gate for Dual-Wave RSI |
+| `open_mcp_bucket/engines/blind_verify.py` | **Production-extracted** | Blind verifier runner & digest attestation |
+| `open_mcp_bucket/engines/win_file_lock.py` | **Production-extracted** | Cross-session Win32 `LockFileEx` kernel lock |
+| `open_mcp_bucket/engines/oauth.py` | **Production-extracted (reference)** | OAuth 2.1 + PKCE + SQLite token store (wire your own `config` & `security` providers) |
+| `open_mcp_bucket/gateway.py` | **Real stdlib HTTP server** | MCP `2025-11-25` + `2026-07-28` headers, `ro_batch` (1–8 RO calls), Origin check, actor-scoped leases |
+| `open_mcp_bucket/pool.py` | **Real stdlib SQLite WAL pool** | `BEGIN IMMEDIATE`, contiguous `seq` SHA-256 Action Log, FIFO claim/heartbeat/reclaim/handoff, constant-time PoR |
+| `open_mcp_bucket/adapters.py` | **Real SSRF-hardened adapter** | HTTPS enforcement, IPv4-mapped IPv6 unwrapping, metadata/link-local blocking, redirects disabled |
+| `open_mcp_bucket/pantheon.py`, `syzygy.py`, `router.py`, `aegis.py`, `rsi_gate.py` | **Lightweight OSS stubs** | Minimal stdlib interfaces bundling synthetic public-safe cards/relics (bring your own registry or model backend) |
 
-## Architecture
-
-```mermaid
-flowchart LR
-    Browser["Browser / IDE / MCP Client"] --> GW["Streamable HTTP Gateway\n(Origin + Bearer + Leases + ro_batch)"]
-    GW --> Aegis["Aegis Harness\n(Dual-Arbiter + Taint + OPSEC)"]
-    GW --> URO["UROBOROS Router\n(Regex + LRU/TTL Cache)"]
-    GW --> PAN["PANTHEON + SYZYGY\n(MMR + Beta LCB95)"]
-    GW --> RSI["RSI Dual-Wave Gate\n(Audit + Blind Red Team)"]
-    Aegis --> Pool["Durable Worker Pool\n(SQLite WAL + Action Log)"]
-    Pool --> Adapters["Vendor Adapters\n(Echo / OpenAI-Compat / Local)"]
-    Pool --> Receipts["SHA-256 Pointer-Replies\n+ Proof-of-Read"]
-```
-
-## Quickstart (2 minutes)
+## Quickstart (real server & checks)
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate  # or .venv\Scripts\activate on Windows
-pip install -e .
+pip install -e ".[dev,crypto]"
 
+pytest
 open-mcp-bucket init-env
-open-mcp-bucket demo
 open-mcp-bucket opsec-scan .
 open-mcp-bucket serve --host 127.0.0.1 --port 8765
 ```
 
-Readiness probe:
-
-```bash
-curl http://127.0.0.1:8765/health
-```
+> `open-mcp-bucket demo` is kept only as a local smoke test using `EchoAdapter` and synthetic data — do not mistake it for live vendor orchestration.
 
 ## Docker
 
@@ -52,12 +38,13 @@ curl http://127.0.0.1:8765/health
 docker compose up --build
 ```
 
-Runs as non-root user `omb` with a minimal unauthenticated `/health` readiness check while keeping `/mcp` strictly fail-closed authenticated.
+Binds to `127.0.0.1:8765` as non-root user `omb` with a loopback `/health` probe.
 
-## Scope & ToS Boundary
+## ToS & OPSEC Boundary
 
-Consumer web-UI scrapers, OAuth/cookie extractors, anti-bot/CAPTCHA bypass code, and private infrastructure datasets are intentionally excluded. All bundled PANTHEON cards and SYZYGY relics are synthetic open-source engineering patterns.
+- Uses **only** official self-hosted MCP endpoints and ToS-compliant vendor APIs (`OpenAICompatibleAdapter` or local Ollama/vLLM).
+- Contains **zero** ISP/private data, **zero** cookie/OAuth extractors, **zero** CAPTCHA/anti-bot bypasses, and **zero** social-media automation.
 
 ## License
 
-Apache License 2.0 (`LICENSE`).
+Apache License 2.0 (see `LICENSE`).

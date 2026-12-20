@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "open-mcp-bucket"
-version = "0.2.0"
+version = "0.3.0"
 description = "Modular self-hosted MCP gateway and durable multi-vendor worker-pool orchestrator with Dual-Arbiter, PoR, deterministic RO routing, and Dual-Wave RSI gates."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -23,6 +23,7 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+crypto = ["cryptography>=42.0"]
 
 [project.scripts]
 open-mcp-bucket = "open_mcp_bucket.cli:main"

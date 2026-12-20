@@ -1,4 +1,4 @@
-# open-mcp-bucket (v0.3.0)
+# open-mcp-bucket (v0.4.0)
 
 Self-hosted modular **MCP Streamable HTTP gateway**, durable **SQLite WAL worker pool**, and **production-extracted RSI / security engines** — with zero ISP, personal, or anti-bot/bypass code.
 
@@ -11,7 +11,9 @@ Self-hosted modular **MCP Streamable HTTP gateway**, durable **SQLite WAL worker
 | `open_mcp_bucket/engines/convergence_gate.py` | **Production-extracted** | AST/convergence gate for Dual-Wave RSI |
 | `open_mcp_bucket/engines/blind_verify.py` | **Production-extracted** | Blind verifier runner & digest attestation |
 | `open_mcp_bucket/engines/win_file_lock.py` | **Production-extracted** | Cross-session Win32 `LockFileEx` kernel lock |
-| `open_mcp_bucket/engines/oauth.py` | **Production-extracted (reference)** | OAuth 2.1 + PKCE + SQLite token store (wire your own `config` & `security` providers) |
+| `open_mcp_bucket/engines/oauth.py` | **Production-extracted** | OAuth 2.1 + PKCE S256 + RFC 7591 DCR + SQLite token store, wired to real `_oauth_deps.py` (PBKDF2-SHA256, lockout, rate limiter) |
+| `open_mcp_bucket/engines/model_sensor_por.py` | **Production-extracted** | 813-line Proof-of-Reasoning (PoR) model tier sensor (EN lipogram/acrostic templates) |
+| `open_mcp_bucket/engines/uroboros_mcp_bridge.py` | **Production-extracted** | Fail-silent thread-safe Uroboros hot-path bridge with NTFS junction/symlink detection |
 | `open_mcp_bucket/gateway.py` | **Real stdlib HTTP server** | MCP `2025-11-25` + `2026-07-28` headers, `ro_batch` (1–8 RO calls), Origin check, actor-scoped leases |
 | `open_mcp_bucket/pool.py` | **Real stdlib SQLite WAL pool** | `BEGIN IMMEDIATE`, contiguous `seq` SHA-256 Action Log, FIFO claim/heartbeat/reclaim/handoff, constant-time PoR |
 | `open_mcp_bucket/adapters.py` | **Real SSRF-hardened adapter** | HTTPS enforcement, IPv4-mapped IPv6 unwrapping, metadata/link-local blocking, redirects disabled |

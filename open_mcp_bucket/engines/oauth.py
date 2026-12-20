@@ -14,8 +14,8 @@ import time
 from typing import Any
 from urllib.parse import parse_qs, urlencode, urlparse, urlunparse
 
-from config import ServerConfig
-from security import (
+from ._oauth_deps import ServerConfig
+from ._oauth_deps import (
     PinLockoutTracker,
     TokenBucketRateLimiter,
     hash_secret_salted,

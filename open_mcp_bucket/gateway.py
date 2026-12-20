@@ -66,7 +66,7 @@ class GatewayConfig:
     rw_lease_ttl_s: int = 300
     max_body_bytes: int = 1024 * 1024
     server_name: str = "open-mcp-bucket"
-    server_version: str = "0.3.0"
+    server_version: str = "0.4.0"
 
 
 @dataclass

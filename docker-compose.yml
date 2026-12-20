@@ -1,0 +1,19 @@
+services:
+  open-mcp-bucket:
+    build: .
+    container_name: open-mcp-bucket
+    ports:
+      - "127.0.0.1:8765:8765"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      OMB_HOST: "0.0.0.0"
+      OMB_PORT: "8765"
+      OMB_DB_PATH: "/data/open_mcp_bucket.db"
+    volumes:
+      - omb_data:/data
+    restart: unless-stopped
+
+volumes:
+  omb_data:

@@ -27,8 +27,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install editable package + dev tools
-        run: python -m pip install -e ".[dev]"
+      - name: Install editable package + dev and crypto extras
+        run: python -m pip install -e ".[dev,crypto]"
 
       - name: Run test suite
         run: pytest -q

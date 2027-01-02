@@ -1,3 +1,6 @@
+> **Canonical Source of Truth:** `open-mcp-bucket` is now unified inside **[`BlackBadHope/integrity-harness`](https://github.com/BlackBadHope/integrity-harness)** (`open-mcp-bucket` CLI).  
+> This standalone repository is retained as a mirror for existing links.
+
 # open-mcp-bucket (v0.5.0)
 
 Self-hosted modular **MCP Streamable HTTP gateway**, durable **SQLite WAL worker pool**, and **production-extracted RSI / security engines** — with zero ISP, personal, or anti-bot/bypass code.
